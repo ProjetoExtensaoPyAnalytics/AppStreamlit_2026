@@ -1,21 +1,20 @@
-# Portal Streamlit — PyAnalytics / Araranguá
+# Portal de Dados de Araranguá — PyAnalytics
 
-Documentação do site e do código do dashboard público de saúde do **PyAnalytics** (UFSC — Campus Araranguá).
+Código do [Portal de Dados de Araranguá](https://dadosdearu.streamlit.app), o painel público de saúde do **PyAnalytics** (UFSC — Campus Araranguá). A história do portal e o que mudou desde a primeira versão estão no [histórico de 2026](https://github.com/ProjetoExtensaoPyAnalytics/.github/blob/main/historico/2026.md). Este README trata de **como o código funciona**.
 
 ---
 
-## O que é
+## Bases
 
-Portal web em **Streamlit** que transforma dados públicos do **SIM** (Sistema de Informações sobre Mortalidade) em painéis legíveis para população, gestores e comunidade acadêmica.
+| Base | Fonte e recorte | Arquivo em `data/processed/` | URL |
+|---|---|---|---|
+| Mortalidade (SIM) | DATASUS, óbitos de residentes de Araranguá (`CODMUNRES = 420140`) | `sim_sc_processado_analitico.partNNN.csv` | `/sim` |
+| Medicamentos | Dispensação na rede municipal (desde ago/2025) e REMUME | `dispensacao_analitico.csv`, `remume.csv` | `/medicamentos` |
+| Vacinação | Aplicações de vacinas, fev a jun/2026 | `vacinas_analitico.csv` | `/vacinas` |
 
-Foco atual: **óbitos de residentes de Araranguá (SC)**.
+A população por bairro (`ararangua_bairros_ibge_censo2022_normalizacao.csv`, Censo IBGE 2022) é usada nas taxas por habitante.
 
-| Item | Valor |
-|---|---|
-| Entrada | `streamlit/app.py` |
-| Dados | `data/processed/sim_sc_processado_analitico.csv` |
-| Filtro | `CODMUNRES` = `420140` (Araranguá) |
-| Stack | Streamlit · Pandas · Plotly |
+**Stack:** Python 3.12 · Streamlit · pandas · Plotly
 
 ---
 
@@ -24,130 +23,63 @@ Foco atual: **óbitos de residentes de Araranguá (SC)**.
 Na **raiz do repositório**:
 
 ```bash
-# Ambiente (recomendado)
 python -m venv .venv
-source .venv/bin/activate
-
-# Dependências
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# Subir o portal
-streamlit run streamlit/app.py
+streamlit run app.py
 ```
 
-Abre em [http://localhost:8501](http://localhost:8501).
+Ou, no Linux/macOS, `./run.sh`: cria o `.venv` se faltar, instala as dependências e sobe o portal em [http://localhost:8501](http://localhost:8501) (porta alterável com `PORTA=8502 ./run.sh`).
 
-**Pré-requisito:** o CSV do SIM em `data/processed/sim_sc_processado_analitico.csv`. Sem ele, as páginas de dados falham com mensagem clara.
+### Deploy (Streamlit Community Cloud)
+
+Repositório `ProjetoExtensaoPyAnalytics/AppStreamlit_2026`, ramo `main`, arquivo principal `app.py`. Escolha **Python 3.12** em *Advanced settings*: o Cloud ignora o `runtime.txt`.
 
 ---
 
-## Mapa do site (páginas)
+## Mapa do site
 
-| URL | Página | Status |
-|---|---|---|
-| `/inicio` | Home — KPIs e atalhos | Pronto |
-| `/sobre` | Sobre o PyAnalytics | Pronto |
-| `/sim` | Hub da base SIM | Pronto |
-| `/retrato` | Retrato da mortalidade no município | Pronto |
-| `/evitavel` | Mortalidade evitável | Em breve |
-| `/materna` | Saúde materna e infantil | Em breve |
-| `/onde-morrem` | Onde as pessoas morrem | Em breve |
-| `/violentas` | Mortes violentas | Em breve |
-
-Navegação nativa do Streamlit fica **oculta**. O usuário usa:
-
-- **Header** — menu, atalhos, busca, tema
-- **Drawer** — menu lateral (hambúrguer)
-- **Combobox de busca** — filtra e abre a página
-
----
-
-## Interface (UX)
-
-### Header (fixo)
-
-Ordem da esquerda para a direita:
-
-1. **Menu** (☰) — abre/fecha o drawer  
-2. **Info** — vai para Sobre  
-3. **Início** — vai para a home  
-4. **Logo + PyAnalytics**  
-5. **Busca** (combobox) — digita, filtra, seleciona  
-6. **Tema** — alterna claro ↔ escuro  
-
-O header é **fixo na viewport** via CSS (não usa a barra nativa do Streamlit).
-
-### Drawer (menu lateral)
-
-Abre só com o hambúrguer (`st.session_state.menu_aberto`).
-
-```
-Geral
-  · Início
-  · Sobre PyAnalytics
-Datasets
-  ▸ SIM (Mortalidade)
-      · Visão da base
-      · Retrato...
-      · (outros · em breve)
-```
-
-É um `st.container` com `position: fixed` — **não** é a `st.sidebar` nativa.
-
-### Temas
-
-| Estado | Onde |
+| URL | Página |
 |---|---|
-| Claro | `styles/theme.css` |
-| Escuro | `theme.css` + `styles/dark.css` (só se `tema_escuro=True`) |
+| `/` | Início: destaques e atalhos para as bases |
+| `/sobre` | Sobre o PyAnalytics |
+| `/sim` | Hub da Mortalidade |
+| `/medicamentos` | Hub de Medicamentos |
+| `/vacinas` | Hub de Vacinação |
 
-Preferência fica em `st.session_state.tema_escuro`. Gráficos Plotly seguem o tema em `charts/theme.py` (`adaptar_tema`).
+Cada análise abre no hub da sua base com `?tema=<slug>`, porque o Streamlit não aceita subcaminhos como `/sim/retrato`:
+
+| Base | Temas (`?tema=`) |
+|---|---|
+| SIM | `retrato`, `evitavel`, `onde-morrem`, `violentas`, `materna` |
+| Medicamentos | `busca`, `tempo`, `destaques`, `bairro-cc`, `perfis`, `custos` |
+| Vacinação | `tempo`, `destaques`, `bairros`, `estrategias`, `doses`, `origem`, `lotes` |
+
+As URLs antigas (`/retrato`, `/evitavel`, …) redirecionam para `/sim?tema=…`. O parâmetro `?escuro=1` abre em modo escuro.
 
 ---
 
 ## Estrutura de pastas
 
 ```
-streamlit/
-├── app.py                 # Entrada: pages, header, drawer, footer
-├── catalog.py             # Catálogo de páginas (NavItem)
-├── navigation.py          # Registro para st.switch_page / page_link
-├── assets/                # Logo local (fallback)
-├── styles/
-│   ├── theme.css          # Layout, header, drawer, cards (claro)
-│   └── dark.css           # Overrides do modo escuro
-├── components/            # Peças de UI reutilizáveis
-│   ├── chrome.py          # Injeta CSS
-│   ├── header.py          # Header + busca + tema
-│   ├── drawer.py          # Menu lateral
-│   ├── cards.py           # HTML dos cards (KPI, alerta, tópico)
-│   ├── plot.py            # st.plotly_chart + insight
-│   ├── footer.py
-│   └── sidebar.py         # Reexport do drawer (compat)
-├── views/                 # Uma view = uma página
-│   ├── home.py
-│   ├── sobre.py
-│   ├── sim_hub.py
-│   ├── retrato.py
-│   ├── placeholder.py     # Páginas “em breve”
-│   └── common.py          # load_or_stop, periodo
-├── data/                  # Camada de dados
-│   ├── paths.py           # Caminhos do CSV e do cache
-│   ├── constants.py       # Códigos IBGE, colunas, etc.
-│   ├── load_sim.py        # Leitura chunked + filtro Araranguá
-│   ├── lookups.py         # CID-10, municípios, CBO, população
-│   ├── decode.py          # Decodifica códigos → rótulos
-│   ├── prepare_retrato.py # Preparação do Retrato
-│   ├── kpis.py            # Números da Home
-│   └── ranking.py         # Ranking entre municípios
-├── charts/                # Figuras Plotly do Retrato
-│   ├── theme.py           # Paleta + layout claro/escuro
-│   ├── perfil.py
-│   ├── cruzamentos.py
-│   └── territorio.py
-├── .streamlit/config.toml # Tema Streamlit (cores base)
-└── .cache/                # Lookups baixados (gitignored)
+├── app.py               # Entrada: páginas, header, drawer, footer
+├── catalog.py           # Catálogo de bases e temas (NavItem, slugs, busca)
+├── navigation.py        # Registro das páginas, links e troca de página
+├── run.sh               # Sobe o portal localmente
+├── requirements.txt / runtime.txt
+├── assets/              # Logo
+├── styles/              # theme.css (claro) e dark.css (escuro)
+├── components/          # Peças de UI: header, drawer, cards, plot, tema...
+├── views/               # Páginas: home, sobre, hubs e uma view por análise
+├── charts/              # Figuras Plotly, uma por análise
+├── data/                # Leitura, preparação e KPIs de cada base
+│   └── processed/       # CSVs usados pelo app
+├── scripts/
+│   └── split_sim_csv.py # Divide o CSV do SIM em partes de ~40 MB
+└── .cache/              # Lookups baixados (CID-10, municípios, CBO, população); fora do Git
 ```
+
+**Convenção de nomes:** os arquivos de cada base usam o mesmo prefixo nas três camadas, `sim_`, `med_` ou `vac_`. Por exemplo, a análise de bairros das vacinas é `views/vac_bairros.py` + `charts/vac_bairros.py`, e os dados vêm de `data/load_vacinas.py` + `data/prepare_vac.py`.
 
 ---
 
@@ -155,195 +87,62 @@ streamlit/
 
 ```
 app.py
-  │
-  ├─ set_page_config
-  ├─ inject_theme()          # CSS claro (+ escuro se ativo)
-  ├─ register(páginas)       # ids → st.Page
-  ├─ st.navigation(... hidden)
+  ├─ set_page_config + inject_theme()     # CSS claro (+ escuro se ativo)
+  ├─ register(páginas)                    # ids do catálogo → st.Page
+  ├─ st.navigation(..., position="hidden")
   ├─ render_header()
-  ├─ pg.run()                # view da URL atual
+  ├─ pg.run()                             # home, sobre ou hub da base
+  │     └─ hub lê ?tema= e chama a view da análise
   ├─ render_footer()
-  └─ render_drawer()         # só se menu_aberto
+  └─ render_drawer()                      # só com o menu aberto
 ```
 
-Cada view chama `render()`. Páginas com dados usam `views.common.load_or_stop()` → `data.load_sim.load_ararangua()` (cache Streamlit).
+As views não leem CSV direto: passam por `data/` (`load_*` com `@st.cache_data`, depois `prepare_*` e `kpis_*`).
 
 ---
 
 ## Camada de dados
 
-### CSV principal
+| Base | Leitura | Preparação / KPIs |
+|---|---|---|
+| SIM | `load_sim.py` (lê as partes em sequência e filtra Araranguá) | `prepare_sim_*.py`, `kpis.py`, `ranking.py`, `decode.py`, `lookups.py` |
+| Medicamentos | `load_dispensacao.py`, `load_remume.py` | `prepare_med.py`, `kpis_med.py`, `kpis_remume.py`, `med_busca.py`, `med_perfis_map.py` |
+| Vacinação | `load_vacinas.py` | `prepare_vac.py`, `kpis_vac.py`, `vac_nomes.py` |
 
-| Campo | Detalhe |
-|---|---|
-| Arquivo | `data/processed/sim_sc_processado_analitico.csv` |
-| Tamanho | ~centenas de MB (por isso leitura em chunks) |
-| Função | `load_ararangua()` em `data/load_sim.py` |
-| Cache | `@st.cache_data` |
+Os caminhos de todos os arquivos ficam em `data/paths.py`.
 
-### Lookups (cache local)
+**CSV do SIM em partes:** o arquivo completo passa de 100 MB, limite do GitHub. Por isso ele fica em partes de ~40 MB, e o CSV único está no `.gitignore`. Para regenerar as partes:
 
-Baixados/gerados sob demanda em `streamlit/.cache/` (ignorado pelo Git):
-
-| Arquivo | Uso |
-|---|---|
-| `cid10.csv` | Causas (CID-10) |
-| `municipios.csv` | Nomes IBGE |
-| `cbo.csv` | Ocupações |
-| `populacao.csv` | População (taxas) |
-
-### Módulos
-
-| Módulo | Responsabilidade |
-|---|---|
-| `constants.py` | `COD_ARARANGUA`, colunas, chunk size |
-| `decode.py` | Códigos → texto legível |
-| `prepare_retrato.py` | Séries/tabelas do Retrato |
-| `kpis.py` | Total, % hospital, causa principal |
-| `ranking.py` | Posição de Araranguá em SC |
-
----
-
-## Gráficos (Retrato)
-
-Organizados por tema:
-
-| Arquivo | Conteúdo |
-|---|---|
-| `perfil.py` | Ano, mês, faixa etária, sexo, raça, escolaridade, local, top causas |
-| `cruzamentos.py` | Sexo×local, ocupação, heatmaps |
-| `territorio.py` | Óbitos fora do município, deslocamento |
-| `theme.py` | Cores PyAnalytics + adaptação dark |
-
-Exibição sempre via `components.plot.plot(fig, insight)` — aplica `adaptar_tema` e esconde a toolbar do Plotly.
-
----
-
-## Componentes de UI
-
-| Arquivo | Função |
-|---|---|
-| `chrome.py` | Lê CSS e injeta com `st.markdown` |
-| `header.py` | Header fixo, combobox, toggle de tema |
-| `drawer.py` | Menu lateral fixo |
-| `cards.py` | HTML (`glass-card`, `alert-card`, `topic-card`) |
-| `plot.py` | Wrapper Plotly |
-| `footer.py` | Rodapé |
-
-**Convenção:** métodos curtos, uma responsabilidade; classes CSS com prefixo `pya-` ou `st-key-...` (keys do Streamlit).
-
----
-
-## Catálogo e navegação
-
-### `catalog.py`
-
-`NavItem` descreve cada página (id, título, keywords, ícone, `ready`).
-
-Funções úteis:
-
-- `all_items()` — tudo navegável  
-- `search_items(query)` — filtro por texto  
-- `TOPICS` — subtópicos do SIM  
-
-### `navigation.py`
-
-`register(map)` no startup; `page("retrato")` devolve o `st.Page` para `st.page_link` / `st.switch_page`.
-
-**Por que `url_path` único?** Todas as views usam `render` — sem `url_path`, o Streamlit colidia no pathname.
-
----
-
-## Estilos CSS
-
-### `theme.css`
-
-- Esconde sidebar/header nativos do Streamlit  
-- Header e drawer `position: fixed`  
-- Largura da busca, ícones, marca  
-- Cards, KPIs, tipografia (Inter + Hanken Grotesk)  
-
-### `dark.css`
-
-Injetado **somente** com tema escuro:
-
-- Fundo `#12151a`, textos claros  
-- Header, drawer, cards, busca  
-- Textos SVG do Plotly (reforço)  
-
-Variáveis úteis em `:root`:
-
-```css
---pya-header-height
---pya-header-icon
---pya-header-logo
+```bash
+python scripts/split_sim_csv.py
 ```
 
 ---
 
-## Session state
+## Como adicionar uma análise
 
-| Chave | Uso |
-|---|---|
-| `menu_aberto` | Drawer aberto/fechado |
-| `tema_escuro` | Modo escuro ativo |
-| `nav_search` | Valor do combobox de busca |
-| `_busca_aplicada` | Evita re-navegar o mesmo item |
-
----
-
-## Como adicionar uma página nova
-
-1. **Catálogo** — novo `NavItem` em `catalog.py` (`ready=True` quando houver conteúdo).  
-2. **View** — arquivo em `views/` com `def render(): ...`.  
-3. **App** — registrar em `_paginas()` com `url_path` único.  
-4. **Menu** — se for tópico SIM, entra em `TOPICS` (já aparece no drawer).  
-5. **Placeholder** — enquanto não houver dados, use `views/placeholder.py`.
-
-Exemplo mínimo de view:
-
-```python
-def render() -> None:
-    st.markdown("## Título")
-    st.write("Conteúdo...")
-```
+1. **Catálogo:** novo `NavItem` em `TOPICS_SIM`, `TOPICS_MED` ou `TOPICS_VAC` (`catalog.py`). Ele aparece no hub, no drawer e na busca. Para Medicamentos e Vacinação, inclua também o slug em `slug_med` / `slug_vac`.
+2. **Dados:** preparação em `data/prepare_<base>*.py`.
+3. **Gráficos:** funções em `charts/<base>_<tema>.py` que retornam a figura e o texto de leitura.
+4. **View:** `views/<base>_<tema>.py` com `def render() -> None`.
+5. **Hub:** registrar o slug no dicionário `_TEMAS` de `views/sim_hub.py`, `med_hub.py` ou `vac_hub.py`.
 
 ---
 
-## Como adicionar um gráfico ao Retrato
+## Interface
 
-1. Função em `charts/perfil.py` (ou outro módulo) que retorna `(fig, insight)`.  
-2. Use `apply_layout(fig, titulo)` de `charts/theme.py`.  
-3. Chame `plot(fig, insight)` na view.
-
-```python
-from charts.theme import bar_vertical, apply_layout
-from components.plot import plot
-
-fig = bar_vertical(serie, "Óbitos por sexo")
-plot(fig, "Homens e mulheres no período.")
-```
-
----
-
-## Configuração
-
-| Arquivo | Papel |
-|---|---|
-| `streamlit/.streamlit/config.toml` | Cores base do Streamlit |
-| `.streamlit/config.toml` (raiz) | Mesmo tema (cliente) |
-| `requirements.txt` (raiz) | `streamlit`, `pandas`, `plotly` |
+- A navegação nativa e a `st.sidebar` do Streamlit ficam **ocultas**. Quem navega é o **header fixo** (menu, Sobre, Início, busca e tema) e o **drawer**, um `st.container` com `position: fixed` aberto pelo menu (☰).
+- **Tema claro/escuro** (`components/tema.py`): guardado em `st.session_state.tema_escuro`, no cookie `pya_tema` e no parâmetro `?escuro=1`, para sobreviver à troca de página e ao F5. Os gráficos acompanham o tema por `charts/theme.py`.
+- Estilos em `styles/theme.css` (claro) e `styles/dark.css` (injetado só no escuro). Classes CSS usam o prefixo `pya-` ou `.st-key-*` (keys do Streamlit).
 
 ---
 
 ## Boas práticas do código
 
-- Funções **pequenas** (< ~20 linhas quando possível)  
-- Docstrings curtas em português  
-- Views **não** carregam CSV direto — passam por `data/`  
-- UI **não** calcula KPIs — passam por `kpis` / `prepare_*`  
-- Preferir `st.container(key=...)` + CSS `.st-key-*` a gambiarras de DOM  
-- Não usar `st.sidebar` (menu é o drawer customizado)  
+- Funções **pequenas**, com uma responsabilidade e docstring curta em português.
+- Views **não** carregam CSV nem calculam KPIs: isso fica em `data/`.
+- Preferir `st.container(key=...)` + CSS `.st-key-*` a manipular o DOM.
+- Não usar `st.sidebar`: o menu é o drawer.
 
 ---
 
@@ -351,35 +150,13 @@ plot(fig, "Homens e mulheres no período.")
 
 | Sintoma | Causa provável | Ação |
 |---|---|---|
-| Erro de CSV | Arquivo ausente | Colocar em `data/processed/` |
-| Menu no meio da página | CSS do drawer não carregou | Hard refresh; checar `inject_theme` |
-| Texto escuro no dark | Página sem `adaptar_tema` / CSS | Ver `plot.py` e `dark.css` |
-| Import quebrado | Rodou de outra pasta | `streamlit run streamlit/app.py` na raiz |
-| Pathname `render` duplicado | Falta `url_path` | Definir `url_path` único em `app.py` |
+| Página de dados com erro de arquivo | CSV ausente em `data/processed/` | Conferir os arquivos da tabela de bases |
+| Import quebrado | Rodou fora da raiz | `streamlit run app.py` na raiz do repositório |
+| Dados antigos depois de trocar um CSV | Cache do Streamlit | Menu do app → *Clear cache*, ou reiniciar |
+| Texto escuro no modo escuro | Gráfico sem o tema aplicado | Exibir via `components/plot.py` |
+| Pathname `render` duplicado | Página sem `url_path` | Definir `url_path` único em `app.py` |
+| Python errado no deploy | Cloud ignora `runtime.txt` | Escolher 3.12 em *Advanced settings* |
 
 ---
 
-## Glossário
-
-| Termo | Significado |
-|---|---|
-| SIM | Sistema de Informações sobre Mortalidade (DATASUS) |
-| CODMUNRES | Código IBGE do município de residência |
-| Retrato | Análise geral do perfil dos óbitos |
-| Drawer | Painel lateral fixo (menu do hambúrguer) |
-| NavItem | Entrada do catálogo de navegação |
-
----
-
-## Manutenção rápida
-
-```bash
-# Rodar
-streamlit run streamlit/app.py
-
-# Limpar cache de dados do Streamlit (se mudar o CSV)
-# (menu do app → Clear cache) ou apagar streamlit/.cache/
-```
-
-Projeto de extensão **UFSC Araranguá — PyAnalytics**.  
-Dados públicos; código pensado para leitura e contribuição.
+Projeto de extensão **PyAnalytics — UFSC Campus Araranguá**. Dados públicos; código pensado para leitura e contribuição.

@@ -1,6 +1,6 @@
 # Portal de Dados de Araranguá — PyAnalytics
 
-Código do [Portal de Dados de Araranguá](https://dadosdearu.streamlit.app), o painel público de saúde do **PyAnalytics** (UFSC — Campus Araranguá). A história do portal e o que mudou desde a primeira versão estão no [histórico de 2026](https://github.com/ProjetoExtensaoPyAnalytics/.github/blob/main/historico/2026.md). Este README trata de **como o código funciona**.
+Código do [Portal de Dados de Araranguá](https://saude-ararangua.streamlit.app), o painel público de saúde do **PyAnalytics** (UFSC — Campus Araranguá). A história do portal e o que mudou desde a primeira versão estão no [histórico de 2026](https://github.com/ProjetoExtensaoPyAnalytics/.github/blob/main/historico/2026.md). Este README trata de **como o código funciona**.
 
 ---
 
@@ -33,7 +33,7 @@ Ou, no Linux/macOS, `./run.sh`: cria o `.venv` se faltar, instala as dependênci
 
 ### Deploy (Streamlit Community Cloud)
 
-Repositório `ProjetoExtensaoPyAnalytics/AppStreamlit_2026`, ramo `main`, arquivo principal `app.py`. Escolha **Python 3.12** em *Advanced settings*: o Cloud ignora o `runtime.txt`.
+Repositório `ProjetoExtensaoPyAnalytics/AppStreamlit_2026`, ramo `main`, arquivo principal `app.py`, endereço `saude-ararangua`. Escolha **Python 3.12** em *Advanced settings*: o Cloud ignora o `runtime.txt`.
 
 ---
 
